@@ -32,7 +32,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 .pill{height:44px;padding:0 14px;border-radius:22px;background:#2c332e;font-size:14px;font-weight:600;white-space:nowrap;flex:none}
 .pill.o{background:none;border:1px solid #6b736b}
 .big{height:54px;padding:0 24px;border-radius:27px;background:var(--red);font-size:17px;font-weight:700;text-align:center;white-space:nowrap}
-.wide{width:100%}
+.big.go{background:#2f7a5a}.wide{width:100%}
 .in{width:100%;height:50px;border-radius:14px;border:1px solid #7d857d;background:var(--bg);padding:0 14px;font-size:17px;outline-offset:1px}
 .in.n{font-size:22px}.in::placeholder{color:var(--dim)}
 .felt{background:var(--felt);border-radius:22px;padding:18px}
@@ -186,7 +186,7 @@ addEventListener('online', poll);
 
 /* ===== Ansichten ===== */
 let view = { name: 'nights' }, draft = null, open = null, sheet = null, sure = null, late = false;
-function go(name, x = {}, back) { view = { name, ...x }; open = null; sure = null; late = false; typed = ''; hush(); if (!back) try { history.pushState(view, ''); } catch {} draw(); }
+function go(name, x = {}, back) { view = { name, ...x }; open = null; sure = null; late = false; hush(); if (!back) try { history.pushState(view, ''); } catch {} draw(); }
 addEventListener('popstate', (e) => { sheet = null; go(e.state?.name || 'nights', e.state || {}, true); });
 
 const CHIP = (inner) => `<svg viewBox="0 0 68 68" width="68" height="68" aria-hidden="true"><circle cx="34" cy="34" r="34" fill="#b23a32"/><circle cx="34" cy="34" r="29.5" fill="none" stroke="#f1eadb" stroke-width="9" stroke-dasharray="11.6 19.29" stroke-dashoffset="5.8"/><circle cx="34" cy="34" r="22" fill="#b23a32" stroke="#f1eadb" stroke-width="1.5"/>${inner}</svg>`;
@@ -240,11 +240,10 @@ const VIEWS = {
 
   start() {
     const on = db.players.filter((p) => draft.on[p.id]), amt = (id) => draft.own[id] ?? draft.base;
-    return `<main><div class="row top"><button class="link" data-a="back">Abbrechen</button><label class="link dim">Datum&nbsp;<input type="date" data-i="day" value="${draft.day}" max="${today()}" class="date-in"></label></div><h1>Wer spielt heute?</h1>
-<div class="felt row" style="margin-top:14px;padding:14px 14px 14px 16px;justify-content:space-between"><span><b style="font-weight:600">Einkauf für alle</b><br><span class="s" style="color:var(--feltdim)">Pro Person änderbar</span></span><span class="row" style="gap:2px;flex:none"><button class="step" data-a="base" data-d="-500" aria-label="Einkauf für alle senken">−</button><input class="amt" inputmode="decimal" data-i="base" aria-label="Einkauf für alle in Euro" value="${eur(draft.base)}"><button class="step" data-a="base" data-d="500" aria-label="Einkauf für alle erhöhen">+</button></span></div>
+    return `<main><div class="row top"><button class="link" data-a="back">Abbrechen</button><label class="link dim">Datum&nbsp;<input type="date" data-i="day" value="${draft.day}" max="${today()}" class="date-in"></label></div><h1 style="margin-bottom:14px">Wer spielt heute?</h1>
 ${db.players.map((p) => { const o = draft.on[p.id]; return `<div class="seat row ${o ? '' : 'off'}" style="gap:0"><button class="who" data-a="toggle" data-x="${p.id}" aria-pressed="${!!o}">${tag(p)}<span style="overflow-wrap:anywhere">${esc(p.name)}</span></button>${o ? `<button class="step" data-a="own" data-x="${p.id}" data-d="-500" aria-label="${esc(p.name)}: weniger">−</button><input class="amt ${draft.own[p.id] != null ? 'gold' : ''}" inputmode="decimal" data-i="own" data-x="${p.id}" aria-label="Einkauf von ${esc(p.name)} in Euro" value="${eur(amt(p.id))}"><button class="step" data-a="own" data-x="${p.id}" data-d="500" aria-label="${esc(p.name)}: mehr">+</button>` : '<span class="s dim" style="padding-right:8px">nicht dabei</span>'}</div>`; }).join('')}
-<div class="row" style="gap:8px;margin-top:10px"><label class="vh" for="newname">Name der neuen Person</label><input class="in grow" id="newname" maxlength="20" placeholder="Neue Person" autocomplete="off"><button class="pill" data-a="addhere" style="height:50px">Hinzufügen</button></div></main>
-<div class="bar"><div style="justify-content:space-between"><span><span class="s dim">${on.length} am Tisch</span><br><span class="n" style="font-size:28px;line-height:1.1">${eur(on.reduce((a, p) => a + amt(p.id), 0))}</span></span><button class="big" data-a="startnight" ${on.length < 2 ? 'disabled' : ''}>Abend starten</button></div></div>`;
+${db.players.length < 2 ? `<p class="dim">Zum Spielen braucht ihr mindestens zwei Leute. Neue legst du unter „Spieler“ an.</p><button class="pill" data-a="tab" data-x="players">Zu den Spielern</button>` : ''}</main>
+<div class="bar"><div style="justify-content:space-between"><span><span class="s dim">${on.length} am Tisch</span><br><span class="n" style="font-size:28px;line-height:1.1">${eur(on.reduce((a, p) => a + amt(p.id), 0))}</span></span><button class="big go" data-a="startnight" ${on.length < 2 ? 'disabled' : ''}>Abend starten</button></div></div>`;
   },
 
   live() {
@@ -253,8 +252,8 @@ ${db.players.map((p) => { const o = draft.on[p.id]; return `<div class="seat row
     const bad = left < 0 || (all && left), title = left < 0 ? 'So viel ist zu viel' : !all ? 'Noch am Tisch' : left === 0 ? 'Geht genau auf' : 'So viel fehlt';
     return `<main><div class="row top"><button class="link" data-a="${n.done ? 'night' : 'tab'}" data-x="${n.done ? n.id : 'nights'}">${n.done ? 'Zurück' : 'Zur Übersicht'}</button><label class="link dim">Datum&nbsp;<input type="date" data-i="nday" value="${n.day}" max="${today()}" class="date-in"></label></div>
 <div class="${bad ? 'note bad' : 'felt'} row" style="margin:0 0 14px;padding:18px 20px;justify-content:space-between"><div><h1 style="font:500 15px Figtree,sans-serif">${title}</h1><div class="n" style="font-size:44px;line-height:1.1">${eur(all && !left ? s.reduce((a, e) => a + buy(e), 0) : left)}</div><div class="s" style="opacity:.85">von ${eur(s.reduce((a, e) => a + buy(e), 0))} gekauft</div></div>${pile()}</div>
-${s.map((e) => { const p = P(e.player), out = e.cash != null, o = open?.id === p.id; return `<div class="seat ${out && !o ? 'off' : ''}"><div class="row" style="gap:8px"><button class="who" data-a="seat" data-x="${p.id}" aria-expanded="${o}">${tag(p)}<span style="overflow-wrap:anywhere">${esc(p.name)}<small>${out ? eur(buy(e)) + ' gekauft, ' + eur(e.cash) + ' am Ende' : (e.extra ? plain(e.start) + ' + ' + plain(e.extra) + ' €' : eur(e.start)) + ' gekauft'}</small></span></button>${out ? `<span class="n ${net(e) < 0 ? 'minus' : ''}" style="font-size:22px;white-space:nowrap;padding-right:4px">${signed(net(e))}</span>` : `<button class="pill" data-a="rebuy" data-x="${p.id}" aria-label="${esc(p.name)} kauft ${eur(n.base)} nach">+${eur(n.base)}</button><button class="pill o" data-a="out" data-x="${p.id}">Aussteigen</button>`}</div>${o ? seatEdit(e, n) : ''}</div>`; }).join('')}
-${late ? `<div class="seat"><div class="s dim" style="padding:4px 2px 8px">Wer kommt dazu? Einkauf ${eur(n.base)}, danach änderbar.</div><div class="row" style="flex-wrap:wrap;gap:8px">${rest.map((p) => `<button class="pill" data-a="join" data-x="${p.id}">${esc(p.name)}</button>`).join('')}</div><div class="row" style="gap:8px;margin-top:8px"><label class="vh" for="newname">Name der neuen Person</label><input class="in grow" id="newname" maxlength="20" placeholder="Neue Person" autocomplete="off"><button class="pill" data-a="joinnew" style="height:50px">Hinzufügen</button></div></div>` : `<button class="link" data-a="late" style="margin-top:8px">${n.done ? 'Person ergänzen' : 'Jemand kommt dazu'}</button>`}
+${s.map((e) => { const p = P(e.player), out = e.cash != null, o = open?.id === p.id; return `<div class="seat ${out && !o ? 'off' : ''}"><div class="row" style="gap:8px"><button class="who" data-a="seat" data-x="${p.id}" aria-expanded="${o}">${tag(p)}<span style="overflow-wrap:anywhere">${esc(p.name)}<small>${out ? eur(buy(e)) + ' gekauft, ' + eur(e.cash) + ' am Ende' : (e.extra ? plain(e.start) + ' + ' + plain(e.extra) + ' €' : eur(e.start)) + ' gekauft'}</small></span></button>${out ? `<span class="n ${net(e) < 0 ? 'minus' : ''}" style="font-size:22px;white-space:nowrap;padding-right:4px">${signed(net(e))}</span>` : `<button class="pill o" data-a="out" data-x="${p.id}">Aussteigen</button>`}</div>${o ? seatEdit(e, n) : ''}</div>`; }).join('')}
+${late ? `<div class="seat" style="padding:14px"><div class="s dim" style="margin-bottom:10px">${rest.length ? 'Wer kommt dazu? Einkauf 10 €' : 'Alle aus eurer Liste sitzen schon am Tisch.'}</div><div class="row" style="flex-wrap:wrap;gap:8px">${rest.map((p) => `<button class="pill" data-a="join" data-x="${p.id}">${esc(p.name)}</button>`).join('')}</div><div class="s dim" style="margin-top:12px">Jemand fehlt? Leg die Person zuerst unter „Spieler“ an.</div><button class="link" data-a="tab" data-x="players">Zu den Spielern</button></div>` : `<button class="link" data-a="late" style="margin-top:8px">${n.done ? 'Person ergänzen' : 'Jemand kommt dazu'}</button>`}
 <div><button class="link dim" data-a="delnight">${sure === 'delnight' ? 'Wirklich löschen? Nochmal tippen' : 'Abend löschen'}</button></div></main>
 ${all && !open ? `<div class="bar"><div><button class="big wide" data-a="finish">${n.done ? 'Fertig' : left ? 'Trotzdem beenden' : 'Abend beenden'}</button></div></div>` : ''}`;
   },
@@ -268,8 +267,10 @@ ${all && !open ? `<div class="bar"><div><button class="big wide" data-a="finish"
 const pile = () => { const s = (x, y, c) => `<rect x="${x}" y="${y}" width="44" height="11" rx="4" fill="${c}" stroke="#1d4a39" stroke-width="1.5"/><path d="M${x + 8} ${y + 1}h7v9h-7zM${x + 28} ${y + 1}h7v9h-7z" fill="#f1eadb"/>`; return `<svg width="104" height="88" viewBox="0 0 104 88" aria-hidden="true" style="flex:none">${[6, 8, 5, 7, 6].map((x, i) => s(x, 72 - i * 11, '#b23a32')).join('')}${[56, 54, 57].map((x, i) => s(x, 72 - i * 11, '#20241f')).join('')}</svg>`; };
 function preview() { const b = parse(open.buy), c = parse(open.cash); return b != null && c != null ? signed(c - b) : ''; }
 function seatEdit(e, n) {
-  const p = P(e.player);
-  return `<div class="edit"><label>Gekauft in Euro<input class="in n" inputmode="decimal" data-i="ebuy" value="${esc(open.buy)}"></label><label>Chips am Ende in Euro<input class="in n" inputmode="decimal" data-i="ecash" id="ecash" placeholder="${e.cash == null ? 'spielt noch' : ''}" value="${esc(open.cash)}"></label><div class="full row" style="justify-content:space-between"><span class="n" id="prev" style="font-size:22px">${preview()}</span><button class="big" data-a="saveseat" style="height:50px">Speichern</button></div><div class="full row" style="gap:20px">${e.cash != null && !n.done ? `<button class="link" data-a="again" data-x="${p.id}">Spielt doch weiter</button>` : ''}<button class="link dim" data-a="kick" data-x="${p.id}">${sure === 'kick' ? 'Wirklich entfernen?' : 'War nicht dabei'}</button></div></div>`;
+  const id = e.player, playing = e.cash == null, kick = `<button class="link dim" data-a="kick" data-x="${id}">${sure === 'kick' ? 'Wirklich entfernen?' : 'War nicht dabei'}</button>`;
+  if (open.mode === 'buy') return `<div class="edit"><label class="full">Nachkauf in Euro</label><div class="full row" style="gap:8px;margin-top:-6px"><button class="step" data-a="more" data-d="-500" aria-label="Weniger" style="background:#2c332e">−</button><input class="in n grow" inputmode="decimal" data-i="emore" aria-label="Nachkauf in Euro" value="${esc(open.more)}" style="margin:0;text-align:center"><button class="step" data-a="more" data-d="500" aria-label="Mehr" style="background:#2c332e">+</button><button class="big go" data-a="rebuy" data-x="${id}" style="height:50px;padding:0 18px;font-size:16px">Nachkaufen</button></div><div class="full row" style="gap:20px"><button class="link dim" data-a="correct" data-x="${id}">Einkauf korrigieren</button>${kick}</div></div>`;
+  const cash = `<label class="${open.mode === 'out' ? 'full' : ''}">Chips am Ende in Euro<input class="in n" inputmode="decimal" data-i="ecash" id="ecash" placeholder="${playing && open.mode === 'edit' ? 'spielt noch' : ''}" value="${esc(open.cash)}"></label>`;
+  return `<div class="edit">${open.mode === 'edit' ? `<label>Gekauft in Euro<input class="in n" inputmode="decimal" data-i="ebuy" value="${esc(open.buy)}"></label>` : ''}${cash}<div class="full row" style="justify-content:space-between"><span class="n" id="prev" style="font-size:22px">${preview()}</span><button class="big" data-a="saveseat" style="height:50px">${open.mode === 'out' ? 'Aussteigen' : 'Speichern'}</button></div>${open.mode === 'edit' ? `<div class="full row" style="gap:20px">${!playing && !n.done ? `<button class="link" data-a="again" data-x="${id}">Spielt doch weiter</button>` : ''}${kick}</div>` : ''}</div>`;
 }
 function drawSheet() {
   $('#toast').className = sheet ? 'up' : '';
@@ -278,7 +279,6 @@ function drawSheet() {
   $('#over').innerHTML = `<div class="sheet" data-a="closebg"><div role="dialog" aria-modal="true" aria-labelledby="sht"><h1 id="sht" style="font-size:25px">${p ? 'Foto und Name' : 'Neue Person'}</h1>${p ? `<div style="width:150px;margin:0 auto">${court(p)}</div><label class="pill" style="height:50px;border-radius:25px;display:grid;place-items:center;cursor:pointer;background:#2c332e;font-size:16px">${p.photo_rev ? 'Anderes Foto wählen' : 'Foto wählen'}<input class="vh" type="file" accept="image/*" data-i="photo"></label>${p.photo_rev ? '<button class="link dim" data-a="nophoto">Foto entfernen</button>' : ''}` : ''}<label class="s dim">Name<input class="in" id="pname" maxlength="20" autocomplete="off" value="${esc(sheet.name ?? (p ? p.name : ''))}" style="margin-top:6px;color:var(--ivory)"></label><button class="big" data-a="saveperson">Speichern</button>${p && !db.entries.some((e) => e.player === p.id) ? `<button class="link dim" data-a="delperson">${sure === 'delperson' ? 'Wirklich löschen?' : 'Person löschen'}</button>` : ''}<button class="link" data-a="close">Schließen</button></div></div>`;
   if (!p) $('#pname').focus();
 }
-let typed = '';
 function draw() {
   const n = view.name === 'live' && db.nights.find((x) => x.id === view.id);
   if (ready && view.name === 'live' && !n) view = { name: 'nights' };
@@ -290,7 +290,6 @@ function draw() {
   if (same) $('#app').querySelectorAll('.deal').forEach((x) => x.classList.remove('deal'));
   $('main').scrollTop = top || 0; draw.last = key;
   document.documentElement.classList.toggle('hasbar', !!$('.bar'));
-  const f = $('#newname'); if (f) f.value = typed;
 }
 /* Kauft jemand auf einem anderen Handy nach, während hier getippt wird: Betrag mitziehen */
 function follow() {
@@ -313,36 +312,38 @@ async function addPerson(name) {
   if (db.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) { toast(name + ' gibt es schon.'); return; }
   const id = uid(); return await save('add_player', { player: id, name, color: freeColor() }) ? id : null;
 }
-function openSeat(id) { const e = seat(id); open = { id, buy: plain(buy(e)), cash: e.cash == null ? '' : plain(e.cash) }; sure = null; }
+function openSeat(id, mode) { const e = seat(id); open = { id, mode, buy: plain(buy(e)), cash: e.cash == null ? '' : plain(e.cash), more: '10' }; sure = null; }
 const A = {
   tab: (x) => view.name === x ? $('main').scrollTo({ top: 0, behavior: 'smooth' }) : go(x), back: () => history.length > 1 ? history.back() : go('nights'),
-  chip() { const l = live(); if (l) return go('live', { id: l.id }); const last = done()[0], on = {}; (last ? seats(last.id).map((e) => e.player) : db.players.map((p) => p.id)).forEach((i) => on[i] = true); draft = { base: last?.base || 1000, on, own: {}, day: today() }; go('start'); },
+  chip() { const l = live(); if (l) return go('live', { id: l.id }); const last = done()[0], on = {}; (last ? seats(last.id).map((e) => e.player) : db.players.map((p) => p.id)).forEach((i) => on[i] = true); draft = { base: 1000, on, own: {}, day: today() }; go('start'); },
   night: (x) => go('night', { id: x }), player: (x) => go('player', { id: x }), editnight: (x) => go('live', { id: x, edit: true }),
-  base(_, d) { draft.base = step(draft.base, d); draw(); },
   own(x, d) { const v = step(draft.own[x] ?? draft.base, d); if (v === draft.base) delete draft.own[x]; else draft.own[x] = v; draw(); },
   toggle(x) { draft.on[x] = !draft.on[x]; draw(); },
-  async addhere() { const id = await addPerson($('#newname').value); if (id) { draft.on[id] = true; typed = ''; draw(); } },
   async startnight() {
     const night = uid(), entries = db.players.filter((p) => draft.on[p.id]).map((p) => ({ player: p.id, start: draft.own[p.id] ?? draft.base }));
     if (await save('start', { night, day: draft.day, base: draft.base, entries })) { view = { name: 'live', id: night }; history.replaceState(view, ''); open = null; draw(); }
     else { await poll(); if (live()) go('live', { id: live().id }); }
   },
-  async rebuy(x) { const n = db.nights.find((y) => y.id === view.id), night = n.id, d = n.base; if (await save('buy', { night, player: x, delta: d })) { draw(); toast(`${P(x).name} kauft ${eur(d)} nach`, async () => { if (await save('buy', { night, player: x, delta: -d })) draw(); }); } },
-  out(x) { openSeat(x); draw(); $('#ecash').focus(); },
-  seat(x) { if (open?.id === x) open = null; else openSeat(x); draw(); },
+  async rebuy(x) {
+    const d = parse(open.more), night = view.id; if (!d) return toast('Bitte einen Betrag wie 10 oder 12,50 eingeben.');
+    if (await save('buy', { night, player: x, delta: d })) { open = null; draw(); toast(`${P(x).name} kauft ${eur(d)} nach`, async () => { if (await save('buy', { night, player: x, delta: -d })) draw(); }); }
+  },
+  more(_, d) { open.more = plain(step(parse(open.more) || 1000, d)); draw(); },
+  correct(x) { openSeat(x, 'edit'); draw(); },
+  out(x) { if (open?.id === x && open.mode === 'out') open = null; else openSeat(x, 'out'); draw(); $('#ecash')?.focus(); },
+  seat(x) { const m = seat(x).cash == null ? 'buy' : 'edit'; if (open?.id === x && open.mode !== 'out') open = null; else openSeat(x, m); draw(); },
   async saveseat() {
     await fresh(); const e = open && seat(open.id); if (!e) return draw();
     const b = parse(open.buy), c = open.cash.trim() === '' ? null : parse(open.cash), n = db.nights.find((y) => y.id === view.id);
     if (b == null || (c == null && open.cash.trim() !== '')) return toast('Bitte einen Betrag wie 27,50 eingeben.');
-    if (c == null && (n.done || e.cash != null)) return toast('Bitte eintragen, wie viel am Ende übrig war.');
+    if (c == null && (n.done || e.cash != null || open.mode === 'out')) return toast('Bitte eintragen, wie viel am Ende übrig war.');
     const start = b === buy(e) ? e.start : Math.min(e.start, b), extra = b - start;
     if (await save('edit', { night: view.id, player: open.id, start, extra, cash: c })) { open = null; draw(); }
   },
   async again(x) { await fresh(); const e = seat(x); if (!e) return draw(); if (await save('edit', { night: view.id, player: x, start: e.start, extra: e.extra, cash: null })) { open = null; draw(); } },
   async kick(x) { if (seats(view.id).length < 3) return toast('Mindestens zwei Leute müssen am Tisch bleiben.'); if (sure !== 'kick') { sure = 'kick'; return draw(); } if (await save('leave', { night: view.id, player: x })) { open = null; sure = null; draw(); } },
   late() { late = true; draw(); },
-  async join(x) { const n = db.nights.find((y) => y.id === view.id); if (await save('join', { night: n.id, player: x, start: n.base })) { late = false; if (n.done) { await save('edit', { night: n.id, player: x, start: n.base, extra: 0, cash: 0 }); openSeat(x); } draw(); } },
-  async joinnew() { const id = await addPerson($('#newname').value); if (id) { typed = ''; await A.join(id); } },
+  async join(x) { const n = db.nights.find((y) => y.id === view.id); if (await save('join', { night: n.id, player: x, start: 1000 })) { late = false; if (n.done) { await save('edit', { night: n.id, player: x, start: 1000, extra: 0, cash: 0 }); openSeat(x, 'edit'); } draw(); } },
   async finish() { const n = db.nights.find((y) => y.id === view.id); if (n.done) return history.back(); if (await save('finish', { night: n.id })) { view = { name: 'night', id: n.id }; history.replaceState(view, ''); draw(); } },
   async delnight() { if (sure !== 'delnight') { sure = 'delnight'; return draw(); } if (await save('delete_night', { night: view.id })) { go('nights'); toast('Abend gelöscht'); } },
   newperson() { sheet = {}; drawSheet(); }, editperson(x) { sheet = { id: x }; sure = null; drawSheet(); },
@@ -361,28 +362,28 @@ const A = {
   }
 };
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) run(b.dataset.a, b, ev); });
-/* Doppeltes Tippen zählt nur einmal, außer beim Nachkaufen */
+/* Doppeltes Tippen zählt nur einmal */
 const running = new Set();
 async function run(a, b, ev) {
   if (running.has(a)) return;
-  const r = A[a](b?.dataset.x, +b?.dataset.d, ev); if (!r?.then || a === 'rebuy') return;
+  const r = A[a](b?.dataset.x, +b?.dataset.d, ev); if (!r?.then) return;
   running.add(a); if (b) b.disabled = true;
   try { await r; } finally { running.delete(a); if (b) b.disabled = false; }
 }
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && sheet) A.close();
   if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
-  const t = ev.target, a = { code: 'login', newname: view.name === 'start' ? 'addhere' : 'joinnew', pname: 'saveperson' }[t.id] || (/^e(buy|cash)$/.test(t.dataset.i) ? 'saveseat' : null);
-  if (a) run(a); else t.blur();
+  const t = ev.target, a = { code: 'login', pname: 'saveperson' }[t.id] || (/^e(buy|cash)$/.test(t.dataset.i) ? 'saveseat' : null);
+  if (a) run(a); else if (t.dataset.i === 'emore') $('[data-a=rebuy]').click(); else t.blur();
 });
 document.addEventListener('focusin', (ev) => { if (ev.target.matches('.amt')) ev.target.select(); });
-document.addEventListener('input', (ev) => { const i = ev.target.dataset.i, id = ev.target.id; if (id === 'newname') typed = ev.target.value; if (id === 'pname') sheet.name = ev.target.value; if (i === 'ebuy') { open.buy = ev.target.value; open.touched = true; } if (i === 'ecash') open.cash = ev.target.value; if (/^e(buy|cash)$/.test(i)) $('#prev').textContent = preview(); });
+document.addEventListener('input', (ev) => { const i = ev.target.dataset.i, id = ev.target.id; if (id === 'pname') sheet.name = ev.target.value; if (i === 'ebuy') { open.buy = ev.target.value; open.touched = true; } if (i === 'emore') open.more = ev.target.value; if (i === 'ecash') open.cash = ev.target.value; if (/^e(buy|cash)$/.test(i)) $('#prev').textContent = preview(); });
 document.addEventListener('change', async (ev) => {
   const t = ev.target, i = t.dataset.i;
   if ((i === 'day' || i === 'nday') && t.value > today()) { toast('Das Datum liegt in der Zukunft.'); return draw(); }
   if (i === 'day') { draft.day = t.value || today(); draw(); }
   if (i === 'nday' && t.value) { await save('day', { night: view.id, day: t.value }); }
-  if (i === 'base' || i === 'own') { const v = parse(t.value); if (!v) toast('Bitte einen Betrag wie 12,50 eingeben.'); else if (i === 'base') draft.base = v; else if (v === draft.base) delete draft.own[t.dataset.x]; else draft.own[t.dataset.x] = v; setTimeout(draw); }
+  if (i === 'own') { const v = parse(t.value); if (!v) toast('Bitte einen Betrag wie 12,50 eingeben.'); else if (v === draft.base) delete draft.own[t.dataset.x]; else draft.own[t.dataset.x] = v; setTimeout(draw); }
   if (i === 'photo' && t.files[0]) { try { const r = await shrink(t.files[0]); if (await save('set_photo', { player: sheet.id, ...r })) drawSheet(); } catch { toast('Dieses Bild lässt sich nicht öffnen.'); } }
 });
 /* Foto verkleinern. Freigestellte Köpfe (PNG mit durchsichtigem Rand) werden eng zugeschnitten */
