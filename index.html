@@ -84,6 +84,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 const CONFIG = {
   URL: 'https://efdfmbhpxieahvqzlqvt.supabase.co',
   KEY: 'sb_publishable_zQZdvEIrrgnwIcqJkVm0zw_5qAYnsrh',
+  EDIT_PEOPLE: false,  // true = Knopf „Foto und Name“ in der Spieleransicht einblenden
   ONLY_TEST: false   // true = nur Testmodus, ohne Datenbank
 };
 const COLORS = ['#b23a32', '#2f7a5a', '#3d5f92', '#7d4a6c', '#4a4f4b', '#a06d2c', '#2f7180', '#8a4f3a'];
@@ -159,7 +160,8 @@ function take(j) { if (!j.same && (j.rev >= db.rev)) { db = { rev: j.rev, group:
 const loading = new Set();
 async function getPhotos() {
   for (const p of db.players) if (p.photo_rev && photos[p.id]?.rev !== p.photo_rev && !loading.has(p.id)) {
-    loading.add(p.id); try { const j = await rpc('photo', { player: p.id }); photos[p.id] = { rev: j.photo_rev, src: j.photo }; store.set('photos', photos); quiet(); } catch {} finally { loading.delete(p.id); }
+    loading.add(p.id); try { const j = await rpc('photo', { player: p.id }); photos[p.id] = { rev: j.photo_rev, src: j.photo }; store.set('photos', photos); if (sheet?.id === p.id) drawSheet(); quiet(); } catch {} finally { loading.delete(p.id); }
+    if (P(p.id)?.photo_rev > (photos[p.id]?.rev || 0) && photos[p.id]) getPhotos();
   }
 }
 /* Speichern. Liefert true, wenn es geklappt hat */
@@ -176,7 +178,7 @@ async function send(op, p) {
 }
 async function poll() {
   if (test || !code || busy || document.hidden) return;
-  try { const j = await rpc('load', { rev: db.rev }); const was = offline; offline = false; if (!busy && take(j) || was) quiet(); }
+  try { const j = await rpc('load', { rev: db.rev }); const was = offline; offline = false; if (!busy && take(j) || was) quiet(); getPhotos(); }
   catch (e) { if (e.message === 'falscher_code') { A.leave(); toast('Der Gruppencode wurde geändert.'); return; } if (!offline) { offline = true; quiet(); } }
 }
 /* Während eines Abends alle 2 Sekunden, sonst alle 4 */
@@ -235,7 +237,7 @@ const VIEWS = {
   player() {
     const p = ranked(view.id); if (!p) return VIEWS.players();
     const s = p.st, all = done().length;
-    return `<main><div class="row top"><button class="link" data-a="back">Zurück</button><button class="link dim" data-a="editperson" data-x="${p.id}">Foto und Name</button></div><div style="width:min(280px,76%,29vh);margin:0 auto 18px">${court(p, { cls: 'deal' })}</div><div class="row" style="justify-content:space-between;align-items:baseline"><h1 style="overflow-wrap:anywhere">${esc(p.name)}</h1>${s.n ? `<span class="n ${s.total > 0 ? 'gold' : ''}" style="font-size:32px;white-space:nowrap">${signed(s.total)}</span>` : ''}</div>${s.n ? `<div class="dim" style="font-size:15px;margin-top:4px">Platz ${p.place} von ${ranking().filter((x) => x.st.n).length}</div><div class="stats"><div><b>${s.n} von ${all}</b><span class="dim s">${all === 1 ? 'Abend' : 'Abenden'} dabei</span></div><div><b>${s.plus}</b><span class="dim s">${s.plus === 1 ? 'Abend' : 'Abende'} im Plus</span></div><div><b>${signed(s.best)}</b><span class="dim s">Bester Abend</span></div><div><b>${signed(s.worst)}</b><span class="dim s">Schlechtester Abend</span></div></div><div class="row" style="justify-content:space-between;margin-top:22px"><span class="dim s">${s.form.length > 1 ? `Letzte<br>${s.form.length} Abende` : 'Letzter<br>Abend'}</span><span class="form" role="img" aria-label="${s.form.map((x) => x > 0 ? 'plus' : x < 0 ? 'minus' : 'null').join(', ')}">${s.form.map((x) => `<i class="${x > 0 ? 'p' : ''}">${x > 0 ? '+' : x < 0 ? '−' : '0'}</i>`).join('')}</span></div>` : '<p class="dim">Noch kein Abend. Die Statistik kommt nach dem ersten Spiel.</p>'}</main>` + nav(1);
+    return `<main><div class="row top"><button class="link" data-a="back">Zurück</button>${CONFIG.EDIT_PEOPLE ? `<button class="link dim" data-a="editperson" data-x="${p.id}">Foto und Name</button>` : ''}</div><div style="width:min(280px,76%,29vh);margin:0 auto 18px">${court(p, { cls: 'deal' })}</div><div class="row" style="justify-content:space-between;align-items:baseline"><h1 style="overflow-wrap:anywhere">${esc(p.name)}</h1>${s.n ? `<span class="n ${s.total > 0 ? 'gold' : ''}" style="font-size:32px;white-space:nowrap">${signed(s.total)}</span>` : ''}</div>${s.n ? `<div class="dim" style="font-size:15px;margin-top:4px">Platz ${p.place} von ${ranking().filter((x) => x.st.n).length}</div><div class="stats"><div><b>${s.n} von ${all}</b><span class="dim s">${all === 1 ? 'Abend' : 'Abenden'} dabei</span></div><div><b>${s.plus}</b><span class="dim s">${s.plus === 1 ? 'Abend' : 'Abende'} im Plus</span></div><div><b>${signed(s.best)}</b><span class="dim s">Bester Abend</span></div><div><b>${signed(s.worst)}</b><span class="dim s">Schlechtester Abend</span></div></div><div class="row" style="justify-content:space-between;margin-top:22px"><span class="dim s">${s.form.length > 1 ? `Letzte<br>${s.form.length} Abende` : 'Letzter<br>Abend'}</span><span class="form" role="img" aria-label="${s.form.map((x) => x > 0 ? 'plus' : x < 0 ? 'minus' : 'null').join(', ')}">${s.form.map((x) => `<i class="${x > 0 ? 'p' : ''}">${x > 0 ? '+' : x < 0 ? '−' : '0'}</i>`).join('')}</span></div>` : '<p class="dim">Noch kein Abend. Die Statistik kommt nach dem ersten Spiel.</p>'}</main>` + nav(1);
   },
 
   start() {
@@ -312,6 +314,8 @@ async function addPerson(name) {
   if (db.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) { toast(name + ' gibt es schon.'); return; }
   const id = uid(); return await save('add_player', { player: id, name, color: freeColor() }) ? id : null;
 }
+/* Nach dem Speichern nur das eigene Feld schließen, nicht ein inzwischen geöffnetes */
+function settle(o) { if (open === o) { open = null; sure = null; draw(); } else quiet(); }
 function openSeat(id, mode) { const e = seat(id); open = { id, mode, buy: plain(buy(e)), cash: e.cash == null ? '' : plain(e.cash), more: '10' }; sure = null; }
 const A = {
   tab: (x) => view.name === x ? $('main').scrollTo({ top: 0, behavior: 'smooth' }) : go(x), back: () => history.length > 1 ? history.back() : go('nights'),
@@ -325,28 +329,28 @@ const A = {
     else { await poll(); if (live()) go('live', { id: live().id }); }
   },
   async rebuy(x) {
-    const d = parse(open.more), night = view.id; if (!d) return toast('Bitte einen Betrag wie 10 oder 12,50 eingeben.');
-    if (await save('buy', { night, player: x, delta: d })) { open = null; draw(); toast(`${P(x).name} kauft ${eur(d)} nach`, async () => { if (await save('buy', { night, player: x, delta: -d })) draw(); }); }
+    const o = open, d = parse(o.more), night = view.id; if (!d) return toast('Bitte einen Betrag wie 10 oder 12,50 eingeben.');
+    if (await save('buy', { night, player: x, delta: d })) { settle(o); toast(`${P(x).name} kauft ${eur(d)} nach`, async () => { if (await save('buy', { night, player: x, delta: -d })) quiet(); }); }
   },
   more(_, d) { open.more = plain(step(parse(open.more) || 1000, d)); draw(); },
   correct(x) { openSeat(x, 'edit'); draw(); },
   out(x) { if (open?.id === x && open.mode === 'out') open = null; else openSeat(x, 'out'); draw(); $('#ecash')?.focus(); },
   seat(x) { const m = seat(x).cash == null ? 'buy' : 'edit'; if (open?.id === x && open.mode !== 'out') open = null; else openSeat(x, m); draw(); },
   async saveseat() {
-    await fresh(); const e = open && seat(open.id); if (!e) return draw();
-    const b = parse(open.buy), c = open.cash.trim() === '' ? null : parse(open.cash), n = db.nights.find((y) => y.id === view.id);
-    if (b == null || (c == null && open.cash.trim() !== '')) return toast('Bitte einen Betrag wie 27,50 eingeben.');
-    if (c == null && (n.done || e.cash != null || open.mode === 'out')) return toast('Bitte eintragen, wie viel am Ende übrig war.');
+    const o = open, night = view.id; await fresh(); const e = o && db.entries.find((x) => x.night === night && x.player === o.id), n = db.nights.find((y) => y.id === night); if (!e || !n) return draw();
+    const b = parse(o.buy), c = o.cash.trim() === '' ? null : parse(o.cash);
+    if (b == null || (c == null && o.cash.trim() !== '')) return toast('Bitte einen Betrag wie 27,50 eingeben.');
+    if (c == null && (n.done || e.cash != null || o.mode === 'out')) return toast('Bitte eintragen, wie viel am Ende übrig war.');
     const start = b === buy(e) ? e.start : Math.min(e.start, b), extra = b - start;
-    if (await save('edit', { night: view.id, player: open.id, start, extra, cash: c })) { open = null; draw(); }
+    if (await save('edit', { night, player: o.id, start, extra, cash: c })) settle(o);
   },
-  async again(x) { await fresh(); const e = seat(x); if (!e) return draw(); if (await save('edit', { night: view.id, player: x, start: e.start, extra: e.extra, cash: null })) { open = null; draw(); } },
-  async kick(x) { if (seats(view.id).length < 3) return toast('Mindestens zwei Leute müssen am Tisch bleiben.'); if (sure !== 'kick') { sure = 'kick'; return draw(); } if (await save('leave', { night: view.id, player: x })) { open = null; sure = null; draw(); } },
+  async again(x) { const o = open; await fresh(); const e = seat(x); if (!e) return draw(); if (await save('edit', { night: view.id, player: x, start: e.start, extra: e.extra, cash: null })) settle(o); },
+  async kick(x) { if (seats(view.id).length < 3) return toast('Mindestens zwei Leute müssen am Tisch bleiben.'); if (sure !== 'kick') { sure = 'kick'; return draw(); } const o = open; if (await save('leave', { night: view.id, player: x })) settle(o); },
   late() { late = true; draw(); },
   async join(x) { const n = db.nights.find((y) => y.id === view.id); if (await save('join', { night: n.id, player: x, start: 1000 })) { late = false; if (n.done) { await save('edit', { night: n.id, player: x, start: 1000, extra: 0, cash: 0 }); openSeat(x, 'edit'); } draw(); } },
-  async finish() { const n = db.nights.find((y) => y.id === view.id); if (n.done) return history.back(); if (await save('finish', { night: n.id })) { view = { name: 'night', id: n.id }; history.replaceState(view, ''); draw(); } },
+  async finish() { const n = db.nights.find((y) => y.id === view.id); if (n.done) return history.back(); if (await save('finish', { night: n.id }) && view.id === n.id) { view = { name: 'night', id: n.id }; history.replaceState(view, ''); draw(); } },
   async delnight() { if (sure !== 'delnight') { sure = 'delnight'; return draw(); } if (await save('delete_night', { night: view.id })) { go('nights'); toast('Abend gelöscht'); } },
-  newperson() { sheet = {}; drawSheet(); }, editperson(x) { sheet = { id: x }; sure = null; drawSheet(); },
+  newperson() { sheet = {}; drawSheet(); }, editperson(x) { if (!CONFIG.EDIT_PEOPLE) return; sheet = { id: x }; sure = null; drawSheet(); },
   close() { sheet = null; drawSheet(); draw(); }, closebg(_, __, ev) { if (ev.target.classList.contains('sheet')) A.close(); },
   async saveperson() {
     const v = $('#pname').value.trim(); if (!sheet.id) { if (await addPerson(v)) A.close(); return; }
@@ -365,10 +369,10 @@ document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-
 /* Doppeltes Tippen zählt nur einmal */
 const running = new Set();
 async function run(a, b, ev) {
-  if (running.has(a)) return;
+  const key = a + (b?.dataset.x || open?.id || ''); if (running.has(key)) return;
   const r = A[a](b?.dataset.x, +b?.dataset.d, ev); if (!r?.then) return;
-  running.add(a); if (b) b.disabled = true;
-  try { await r; } finally { running.delete(a); if (b) b.disabled = false; }
+  running.add(key); if (b) b.disabled = true;
+  try { await r; } finally { running.delete(key); if (b) b.disabled = false; }
 }
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && sheet) A.close();
@@ -384,7 +388,7 @@ document.addEventListener('change', async (ev) => {
   if (i === 'day') { draft.day = t.value || today(); draw(); }
   if (i === 'nday' && t.value) { await save('day', { night: view.id, day: t.value }); }
   if (i === 'own') { const v = parse(t.value); if (!v) toast('Bitte einen Betrag wie 12,50 eingeben.'); else if (v === draft.base) delete draft.own[t.dataset.x]; else draft.own[t.dataset.x] = v; setTimeout(draw); }
-  if (i === 'photo' && t.files[0]) { try { const r = await shrink(t.files[0]); if (await save('set_photo', { player: sheet.id, ...r })) drawSheet(); } catch { toast('Dieses Bild lässt sich nicht öffnen.'); } }
+  if (i === 'photo' && t.files[0]) { try { const r = await shrink(t.files[0]); const id = sheet.id; if (await save('set_photo', { player: id, ...r })) { photos[id] = { rev: P(id).photo_rev, src: r.photo }; store.set('photos', photos); if (sheet) drawSheet(); toast('Foto gespeichert'); } } catch { toast('Dieses Bild lässt sich nicht öffnen.'); } }
 });
 /* Foto verkleinern. Freigestellte Köpfe (PNG mit durchsichtigem Rand) werden eng zugeschnitten */
 async function shrink(file) {
