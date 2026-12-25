@@ -203,7 +203,7 @@ ${p.crown ? `<g transform="translate(${82},${Math.max(24, top - 44)})"><path d="
 const face = (p) => p.photo_rev && photos[p.id]?.src ? `<img src="${esc(photos[p.id].src)}" alt="">` : esc([...p.name][0]?.toUpperCase());
 const tag = (p) => `<span class="tag" aria-hidden="true">${face(p)}</span>`;
 const nav = (t) => `<nav class="bar"><div><button class="tab" data-a="tab" data-x="nights" ${t === 0 ? 'aria-current="page"' : ''}>Abende</button><button class="tab" data-a="tab" data-x="players" ${t === 1 ? 'aria-current="page"' : ''}>Spieler</button><button class="chip" data-a="chip" aria-label="${live() ? 'Zum laufenden Abend' : 'Neuen Abend starten'}">${CHIP(live() ? PLAY : PLUS)}</button></div></nav>`;
-const foot = () => test ? `<p class="test">Testmodus: Alles bleibt nur auf diesem Gerät.<br><button data-a="empty">${sure === 'empty' ? 'Wirklich alles leeren?' : 'Beispiele leeren'}</button></p>` : (offline ? '<p class="test">Keine Verbindung. Du siehst den letzten bekannten Stand.</p>' : '') + (view.name === 'players' ? `<p class="test">Gruppe: ${esc(db.group)}<br><button data-a="logout">${sure === 'logout' ? 'Wirklich abmelden? Nochmal tippen' : 'Gruppe wechseln'}</button></p>` : '');
+const foot = () => test ? `<p class="test">Testmodus: Alles bleibt nur auf diesem Gerät.<br><button data-a="empty">${sure === 'empty' ? 'Wirklich alles leeren?' : 'Beispiele leeren'}</button></p>` : (offline ? '<p class="test">Keine Verbindung. Du siehst den letzten bekannten Stand.</p>' : '');
 const onTable = (n) => seats(n).reduce((a, e) => a + buy(e) - (e.cash ?? 0), 0);
 
 const VIEWS = {
@@ -328,7 +328,6 @@ const A = {
   async nophoto() { if (await save('set_photo', { player: sheet.id, photo: null, ratio: null, cut: false })) drawSheet(); },
   async delperson() { if (sure !== 'delperson') { sure = 'delperson'; return drawSheet(); } if (await save('delete_player', { player: sheet.id })) { sheet = null; drawSheet(); go('players'); } },
   empty() { if (sure !== 'empty') { sure = 'empty'; return draw(); } db = { rev: 0, players: [], nights: [], entries: [] }; photos = {}; sure = null; store.set('test', { db, photos }); draw(); },
-  logout() { if (sure !== 'logout') { sure = 'logout'; return draw(); } A.leave(); },
   leave() { sure = null; ready = false; code = null; ['mode', 'code', 'cache', 'photos'].forEach(store.del); if (location.hash) history.replaceState(null, '', location.pathname); db = { rev: 0, players: [], nights: [], entries: [] }; photos = {}; view = { name: 'nights' }; draw(); },
   async login() {
     const v = $('#code').value.trim(); if (!v) return; view.typed = v; code = v; const b = $('[data-a=login]'); b.disabled = true; b.textContent = 'Einen Moment …';
