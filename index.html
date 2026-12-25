@@ -362,7 +362,7 @@ const A = {
   leave() { sure = null; ready = false; code = null; ['mode', 'code', 'cache', 'photos'].forEach(store.del); if (location.hash) history.replaceState(null, '', location.pathname); db = { rev: 0, players: [], nights: [], entries: [] }; photos = {}; view = { name: 'nights' }; draw(); },
   async login() {
     const v = $('#code').value.trim(); if (!v) return; view.typed = v; code = v; const b = $('[data-a=login]'); b.disabled = true; b.textContent = 'Einen Moment …';
-    try { take(await rpc('load')); store.set('code', v); ready = true; view = { name: 'nights' }; draw(); } catch (e) { code = null; draw(); toast(e.message === 'netz' ? 'Keine Verbindung zur Datenbank.' : ERR[e.message]); }
+    try { take(await rpc('load')); store.set('code', v); ready = true; view = { name: 'nights' }; draw(); } catch (e) { code = null; if (e.message === 'falscher_code' && v === link) view.typed = ''; draw(); toast(e.message === 'netz' ? 'Keine Verbindung zur Datenbank.' : ERR[e.message]); }
   }
 };
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) run(b.dataset.a, b, ev); });
@@ -437,7 +437,7 @@ function loadTest() {
 /* ===== Start ===== */
 const link = CONFIG.ONLY_TEST ? null : new URLSearchParams(location.hash.slice(1)).get('code');
 if (CONFIG.ONLY_TEST) { test = ready = true; loadTest(); }
-else { code = link || store.get('code'); if (code) { view.typed = code; const c = store.get('cache'); photos = store.get('photos') || {}; if (c && code === store.get('code')) { db = c; ready = true; } } }
+else { code = store.get('code') || link; if (code) { view.typed = code; const c = store.get('cache'); photos = store.get('photos') || {}; if (c && code === store.get('code')) { db = c; ready = true; } } }
 history.replaceState({ name: 'nights' }, ''); draw();
 if (code) { if (ready) poll(); else A.login(); }
 }
