@@ -19,8 +19,7 @@
 :root{color-scheme:dark;--bg:#131614;--card:#1c211e;--line:#2b322d;--felt:#1d4a39;--felt2:#2b6b51;--ivory:#f1eadb;--ink:#20241f;--red:#b23a32;--gold:#ecc670;--dim:#a9afa5;--feltdim:#c5d6cb;--num:'Zilla Slab',Rockwell,Georgia,serif}
 *{box-sizing:border-box;min-width:0;font-variant-numeric:lining-nums!important;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);height:100%;overflow:hidden;overscroll-behavior:none}html.hasbar,html.hasbar body{background:var(--card)}
-body{margin:0;position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ivory);font:16px/1.35 Figtree,system-ui,sans-serif;font-variant-numeric:lining-nums}
-@media(display-mode:standalone){body{height:100vh}}
+body{margin:0;position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ivory);font:16px/1.35 Figtree,system-ui,sans-serif;font-variant-numeric:lining-nums}
 #app{height:100%;display:flex;flex-direction:column;background:var(--bg)}
 main{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:none;scrollbar-width:none;padding:calc(20px + env(safe-area-inset-top)) max(20px,calc((100% - 440px)/2)) 28px}main::-webkit-scrollbar{display:none}main:last-child{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 button,input{font:inherit;color:inherit}input{-webkit-user-select:text;user-select:text}button{border:0;background:none;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
@@ -37,7 +36,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 .in{width:100%;height:50px;border-radius:14px;border:1px solid #7d857d;background:var(--bg);padding:0 14px;font-size:17px;outline-offset:1px}
 .in.n{font-size:22px}.in::placeholder{color:var(--dim)}
 .felt{background:var(--felt);border-radius:22px;padding:18px}
-.bar{flex:none;background:var(--card);padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+.bar{flex:none;background:var(--card);padding:12px 0 max(var(--pad,12px),calc(env(safe-area-inset-bottom) - var(--gap,0px)))}
 .bar>div{max-width:480px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:10px}
 .tab{flex:1 1 0;height:60px;border-radius:20px;background:#2a312c;color:#c3c9bf;display:flex;align-items:center;justify-content:center;gap:9px;font-size:17px;font-weight:600;transition:transform .12s}.tab svg{flex:none}
 .tab[aria-current]{flex-grow:1.18;background:var(--felt2);color:var(--ivory);font-weight:700}.tab:active,.pill:active,.big:active,.step:active{transform:scale(.96)}
@@ -408,6 +407,14 @@ document.addEventListener('touchmove', (e) => {
   const box = e.target.closest?.('.sheet>div, main'), d = e.touches[0].clientY - sy, max = box ? box.scrollHeight - box.clientHeight : 0;
   if (max < 2 || (d > 0 && box.scrollTop <= 0) || (d < 0 && box.scrollTop >= max - 1)) e.preventDefault();
 }, { passive: false });
+/* iPhone-App vom Home-Bildschirm: Die nutzbare Fläche endet manchmal über dem Bildschirmrand.
+   Der Rest darunter hat die Farbe der Leiste und zählt als ihr unterer Abstand. */
+function fit() {
+  const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches, up = innerHeight > innerWidth;
+  const gap = app && up && navigator.standalone !== undefined ? Math.max(0, screen.height - innerHeight) : 0, on = gap > 10 && gap < 100, st = document.documentElement.style;
+  st.setProperty('--gap', on ? gap + 'px' : '0px'); st.setProperty('--pad', on ? '0px' : '12px');
+}
+fit(); addEventListener('resize', fit); addEventListener('pageshow', fit); setTimeout(fit, 500);
 /* iPhone: nach dem Schließen der Tastatur wieder sauber oben anlegen */
 document.addEventListener('focusout', () => setTimeout(() => { if (document.activeElement?.tagName !== 'INPUT') scrollTo(0, 0); }, 60));
 
