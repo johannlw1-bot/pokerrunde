@@ -47,10 +47,8 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 .minis{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
 .mini{width:24px;height:31px;border-radius:4px;background:var(--ivory);color:var(--ink);font:700 15px/31px var(--num);text-align:center;overflow:hidden}
 .mini.w{background:#d3a84c}
-.tag{width:36px;height:50px;border-radius:5px;background:var(--ivory);color:var(--ink);font:700 23px/50px var(--num);text-align:center;flex:none;overflow:hidden}
-.tag img,.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
-.mc{width:54px;flex:none}.off .mc{opacity:.4}
-.off .tag{background:#2c332e;color:var(--dim)}.off .tag img{opacity:.5}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.mc{width:54px;flex:none}.off .mc{opacity:.45}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 13px;margin-top:24px}
 .grid button{display:flex;flex-direction:column;align-items:center;text-align:center}
 .court{display:block;width:100%;height:auto}
@@ -62,7 +60,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 .who small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
 .step{width:44px;height:44px;font-size:24px;text-align:center;flex:none;border-radius:50%}.felt .step{background:var(--felt2)}
 .amt{width:66px;height:44px;text-align:center;font:700 20px var(--num);background:none;border:1px solid transparent;border-radius:10px;padding:0}
-.edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 4px}.edit label{font-size:14px;color:var(--dim)}.edit .in{margin-top:6px;color:var(--ivory)}.edit .full{grid-column:1/-1}
+.edit{display:grid;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 4px}.edit label{font-size:14px;color:var(--dim)}.edit .in{margin-top:6px;color:var(--ivory)}.edit .full{grid-column:1/-1}
 .res{min-height:60px;border-bottom:1px solid var(--line);justify-content:space-between}
 .note{margin-top:18px;border-radius:16px;background:var(--felt);padding:15px 16px;font-size:15px}.note.bad{background:#5a2623}
 .test{font-size:14px;color:var(--dim);margin-top:26px}.test button{text-decoration:underline;min-height:44px;color:var(--ivory)}
@@ -71,7 +69,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 .sheet>div{width:100%;max-width:480px;max-height:92dvh;overflow:auto;overscroll-behavior:none;background:var(--card);border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .deal{animation:deal .5s cubic-bezier(.2,.8,.3,1)}@keyframes deal{from{transform:translateY(-60px) rotate(-14deg);opacity:0}}
-@media(max-width:374px){.pill{padding:0 9px;font-size:13px}h1{font-size:28px}.tab{font-size:16px}.tab svg{display:none}.seat .tag{display:none}.mc{width:40px}.seat .amt{width:50px;font-size:17px}.seat .step{width:36px}.seat .who{font-size:16px}.grid button>span{font-size:14px!important}}
+@media(max-width:374px){.pill{padding:0 9px;font-size:13px}h1{font-size:28px}.tab{font-size:16px}.tab svg{display:none}.mc{width:40px}.seat .amt{width:50px;font-size:17px}.seat .step{width:36px}.seat .who{font-size:16px}.grid button>span{font-size:14px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -208,7 +206,6 @@ function court(p, { gold, cls = '' } = {}) {
 ${p.crown ? `<g transform="translate(${82},${Math.max(24, top - (ph && p.cut && Math.abs(p.ratio - .75) < .001 ? 26 : 44))})"><path d="M10 54 4 16l26 18L58 4l28 30 26-18-6 38c-30-8-66-8-96 0z" fill="#d3a84c" stroke="#20241f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="58" cy="36" r="5" fill="#b23a32"/><circle cx="32" cy="40" r="4" fill="#1d4a39"/><circle cx="84" cy="40" r="4" fill="#1d4a39"/></g>` : ''}${corner}<g transform="rotate(180 140 195)">${corner}</g></svg>`;
 }
 const face = (p) => p.photo_rev && photos[p.id]?.src ? `<img src="${esc(photos[p.id].src)}" alt="">` : esc([...p.name][0]?.toUpperCase());
-const tag = (p) => `<span class="tag" aria-hidden="true">${face(p)}</span>`;
 const nav = (t) => `<nav class="bar"><div><button class="tab" data-a="tab" data-x="nights" ${t === 0 ? 'aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="16" height="14" rx="3"/><path d="M2 9h16M6.5 1.5V5M13.5 1.5V5"/></svg>Abende</button><button class="tab" data-a="tab" data-x="players" ${t === 1 ? 'aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="1" width="13" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 5.5c1.6 2 3.6 2.9 3.6 4.8 0 1.6-1.9 2-2.9 1 0 1 .4 1.500 .9 2H8.400c.5-.5.9-1 .9-2-1 1-2.900.6-2.900-1C6.400 8.400 8.400 7.500 10 5.500z" fill="currentColor"/></svg>Spieler</button><button class="chip" data-a="chip" aria-label="${live() ? 'Zum laufenden Abend' : 'Neuen Abend starten'}">${CHIP(live() ? PLAY : PLUS)}</button></div></nav>`;
 const foot = () => test ? `<p class="test">Testmodus: Alles bleibt nur auf diesem Gerät.<br><button data-a="empty">${sure === 'empty' ? 'Wirklich alles leeren?' : 'Beispiele leeren'}</button></p>` : (offline ? '<p class="test">Keine Verbindung. Du siehst den letzten bekannten Stand.</p>' : '');
 const onTable = (n) => seats(n).reduce((a, e) => a + buy(e) - (e.cash ?? 0), 0);
@@ -251,11 +248,11 @@ ${db.players.length < 2 ? `<p class="dim">Zum Spielen braucht ihr mindestens zwe
 
   live() {
     const n = db.nights.find((x) => x.id === view.id); if (!n) return VIEWS.nights();
-    const s = seats(n.id), all = s.length && s.every((e) => e.cash != null), left = onTable(n.id), rest = db.players.filter((p) => !s.some((e) => e.player === p.id));
+    const s = seats(n.id), all = s.length && s.every((e) => e.cash != null), left = onTable(n.id), rest = db.players.filter((p) => !s.some((e) => e.player === p.id)), cards = Object.fromEntries(ranking().map((p) => [p.id, p]));
     const bad = left < 0 || (all && left), title = left < 0 ? 'So viel ist zu viel' : !all ? 'Noch am Tisch' : left === 0 ? 'Geht genau auf' : 'So viel fehlt';
     return `<main><div class="row top"><button class="link" data-a="${n.done ? 'night' : 'tab'}" data-x="${n.done ? n.id : 'nights'}">${n.done ? 'Zurück' : 'Zur Übersicht'}</button><label class="link dim">Datum&nbsp;<input type="date" data-i="nday" value="${n.day}" max="${today()}" class="date-in"></label></div>
 <div class="${bad ? 'note bad' : 'felt'} row" style="margin:0 0 14px;padding:18px 20px;justify-content:space-between"><div><h1 style="font:500 15px Figtree,sans-serif">${title}</h1><div class="n" style="font-size:44px;line-height:1.1">${eur(all && !left ? s.reduce((a, e) => a + buy(e), 0) : left)}</div><div class="s" style="opacity:.85">von ${eur(s.reduce((a, e) => a + buy(e), 0))} gekauft</div></div>${pile()}</div>
-${s.map((e) => { const p = P(e.player), out = e.cash != null, o = open?.id === p.id; return `<div class="seat ${out && !o ? 'off' : ''}"><div class="row" style="gap:8px"><button class="who" data-a="seat" data-x="${p.id}" aria-expanded="${o}">${tag(p)}<span style="overflow-wrap:anywhere">${esc(p.name)}<small>${out ? eur(buy(e)) + ' gekauft, ' + eur(e.cash) + ' am Ende' : (e.extra ? plain(e.start) + ' + ' + plain(e.extra) + ' €' : eur(e.start)) + ' gekauft'}</small></span></button>${out ? `<span class="n ${net(e) < 0 ? 'minus' : ''}" style="font-size:22px;white-space:nowrap;padding-right:4px">${signed(net(e))}</span>` : `<button class="pill o" data-a="out" data-x="${p.id}">Aussteigen</button>`}</div>${o ? seatEdit(e, n) : ''}</div>`; }).join('')}
+${s.map((e) => { const p = P(e.player), out = e.cash != null, o = open?.id === p.id; return `<div class="seat ${out && !o ? 'off' : ''}"><div class="row" style="gap:8px"><button class="who" data-a="seat" data-x="${p.id}" aria-expanded="${o}"><span class="mc">${court(cards[p.id])}</span><span style="overflow-wrap:anywhere">${esc(p.name)}<small>${out ? eur(buy(e)) + ' gekauft, ' + eur(e.cash) + ' am Ende' : (e.extra ? plain(e.start) + ' + ' + plain(e.extra) + ' €' : eur(e.start)) + ' gekauft'}</small></span></button>${out ? `<span class="n ${net(e) < 0 ? 'minus' : ''}" style="font-size:22px;white-space:nowrap;padding-right:4px">${signed(net(e))}</span>` : `<button class="pill o" data-a="out" data-x="${p.id}">Aussteigen</button>`}</div>${o ? seatEdit(e, n) : ''}</div>`; }).join('')}
 ${late ? `<div class="seat" style="padding:14px"><div class="s dim" style="margin-bottom:10px">${rest.length ? 'Wer kommt dazu? Einkauf 10 €' : 'Alle aus eurer Liste sitzen schon am Tisch.'}</div><div class="row" style="flex-wrap:wrap;gap:8px">${rest.map((p) => `<button class="pill" data-a="join" data-x="${p.id}">${esc(p.name)}</button>`).join('')}</div><div class="s dim" style="margin-top:12px">Jemand fehlt? Leg die Person zuerst unter „Spieler“ an.</div><button class="link" data-a="tab" data-x="players">Zu den Spielern</button></div>` : `<button class="link" data-a="late" style="margin-top:8px">${n.done ? 'Person ergänzen' : 'Jemand kommt dazu'}</button>`}
 <div><button class="link dim" data-a="delnight">${sure === 'delnight' ? 'Wirklich löschen? Nochmal tippen' : 'Abend löschen'}</button></div></main>
 ${all && !open ? `<div class="bar"><div><button class="big wide" data-a="finish">${n.done ? 'Fertig' : left ? 'Trotzdem beenden' : 'Abend beenden'}</button></div></div>` : ''}`;
@@ -272,7 +269,7 @@ function preview() { const b = parse(open.buy), c = parse(open.cash); return b !
 function seatEdit(e, n) {
   const id = e.player, playing = e.cash == null, kick = `<button class="link dim" data-a="kick" data-x="${id}">${sure === 'kick' ? 'Wirklich entfernen?' : 'War nicht dabei'}</button>`;
   if (open.mode === 'buy') return `<div class="edit"><label class="full">Nachkauf in Euro</label><div class="full row" style="gap:8px;margin-top:-6px"><button class="step" data-a="more" data-d="-500" aria-label="Weniger" style="background:#2c332e">−</button><input class="in n grow" inputmode="decimal" data-i="emore" aria-label="Nachkauf in Euro" value="${esc(open.more)}" style="margin:0;text-align:center"><button class="step" data-a="more" data-d="500" aria-label="Mehr" style="background:#2c332e">+</button><button class="big go" data-a="rebuy" data-x="${id}" style="height:50px;padding:0 18px;font-size:16px">Nachkaufen</button></div><div class="full row" style="gap:20px"><button class="link dim" data-a="correct" data-x="${id}">Einkauf korrigieren</button>${kick}</div></div>`;
-  const cash = `<label class="${open.mode === 'out' ? 'full' : ''}">Chips am Ende in Euro<input class="in n" inputmode="decimal" data-i="ecash" id="ecash" placeholder="${playing && open.mode === 'edit' ? 'spielt noch' : ''}" value="${esc(open.cash)}"></label>`;
+  const cash = `<label class="${open.mode === 'out' ? 'full' : ''}">${open.mode === 'edit' ? 'Am Ende in Euro' : 'Chips am Ende in Euro'}<input class="in n" inputmode="decimal" data-i="ecash" id="ecash" placeholder="${playing && open.mode === 'edit' ? 'spielt noch' : ''}" value="${esc(open.cash)}"></label>`;
   return `<div class="edit">${open.mode === 'edit' ? `<label>Gekauft in Euro<input class="in n" inputmode="decimal" data-i="ebuy" value="${esc(open.buy)}"></label>` : ''}${cash}<div class="full row" style="justify-content:space-between"><span class="n" id="prev" style="font-size:22px">${preview()}</span><button class="big" data-a="saveseat" style="height:50px">${open.mode === 'out' ? 'Aussteigen' : 'Speichern'}</button></div>${open.mode === 'edit' ? `<div class="full row" style="gap:20px">${!playing && !n.done ? `<button class="link" data-a="again" data-x="${id}">Spielt doch weiter</button>` : ''}${kick}</div>` : ''}</div>`;
 }
 function drawSheet() {
