@@ -225,8 +225,7 @@ const VIEWS = {
   },
 
   players() {
-    const n = done().length;
-    return `<main><h1>Eure Runde</h1><div class="dim" style="margin-top:5px;font-size:15px">${n ? `Gewinn und Verlust aus ${n === 1 ? 'einem Abend' : 'allen ' + n + ' Abenden'}` : 'Noch kein Abend gespielt'}</div><div class="grid">${ranking().map((p) => `<button data-a="player" data-x="${p.id}">${court(p)}<span style="font-size:17px;font-weight:600;margin-top:10px;overflow-wrap:anywhere">${esc(p.name)}</span><span class="n ${p.crown ? 'gold' : p.st.total < 0 ? 'minus' : ''}" style="font-size:20px">${p.st.n ? signed(p.st.total) : ''}</span><span class="dim" style="font-size:13px">${p.st.n === 1 ? '1 Abend' : p.st.n + ' Abende'}</span></button>`).join('')}<button data-a="newperson"><span class="new"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3v22M3 14h22" stroke="#f1eadb" stroke-width="3" stroke-linecap="round"/></svg></span><span style="font-size:17px;font-weight:600;margin-top:10px">Neue Person</span></button></div>${foot()}</main>` + nav(1);
+    return `<main><h1>Eure Runde</h1><div class="grid">${ranking().map((p) => `<button data-a="player" data-x="${p.id}">${court(p)}<span style="font-size:17px;font-weight:600;margin-top:10px;overflow-wrap:anywhere">${esc(p.name)}</span><span class="n ${p.crown ? 'gold' : p.st.total < 0 ? 'minus' : ''}" style="font-size:20px">${p.st.n ? signed(p.st.total) : ''}</span><span class="dim" style="font-size:13px">${p.st.n === 1 ? '1 Abend' : p.st.n + ' Abende'}</span></button>`).join('')}<button data-a="newperson"><span class="new"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3v22M3 14h22" stroke="#f1eadb" stroke-width="3" stroke-linecap="round"/></svg></span><span style="font-size:17px;font-weight:600;margin-top:10px">Neue Person</span></button></div>${foot()}</main>` + nav(1);
   },
 
   player() {
