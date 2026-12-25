@@ -142,7 +142,7 @@ function local(op, p) {
   db.nights.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0);
   store.set('test', { db, photos });
 }
-const ERR = { falscher_code: 'Der Gruppencode stimmt nicht.', laeuft_schon: 'Es läuft schon ein Abend.', noch_am_tisch: 'Es sitzt noch jemand am Tisch.', hat_abende: 'Diese Person hat schon mitgespielt und kann nicht gelöscht werden.', setup: 'Die Datenbank ist noch nicht eingerichtet.', netz: 'Keine Verbindung. Nichts wurde gespeichert.' };
+const ERR = { falscher_code: 'Der Gruppencode stimmt nicht.', unbekannt: 'Das hat nicht geklappt. Bitte nochmal versuchen.', laeuft_schon: 'Es läuft schon ein Abend.', noch_am_tisch: 'Es sitzt noch jemand am Tisch.', hat_abende: 'Diese Person hat schon mitgespielt und kann nicht gelöscht werden.', setup: 'Die Datenbank ist noch nicht eingerichtet.', netz: 'Keine Verbindung. Nichts wurde gespeichert.' };
 async function rpc(op, p = {}) {
   let r;
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
@@ -153,7 +153,7 @@ async function rpc(op, p = {}) {
   if (!r.ok) throw Error(ERR[j.message] ? j.message : r.status === 404 ? 'setup' : 'netz');
   return j;
 }
-function take(j) { if (!j.same && (j.rev >= db.rev)) { db = { rev: j.rev, players: j.players, nights: j.nights, entries: j.entries }; store.set('cache', db); getPhotos(); return true; } }
+function take(j) { if (!j.same && (j.rev >= db.rev)) { db = { rev: j.rev, group: j.group, players: j.players, nights: j.nights, entries: j.entries }; store.set('cache', db); getPhotos(); return true; } }
 async function getPhotos() {
   for (const p of db.players) if (p.photo_rev && photos[p.id]?.rev !== p.photo_rev) {
     try { const j = await rpc('photo', { player: p.id }); photos[p.id] = { rev: j.photo_rev, src: j.photo }; store.set('photos', photos); quiet(); } catch {}
@@ -172,7 +172,7 @@ async function save(op, p) {
 async function poll() {
   if (test || !code || busy || document.hidden) return;
   try { const j = await rpc('load', { rev: db.rev }); const was = offline; offline = false; if (!busy && take(j) || was) quiet(); }
-  catch (e) { if (!offline) { offline = true; quiet(); } }
+  catch (e) { if (e.message === 'falscher_code') { A.leave(); toast('Der Gruppencode wurde geändert.'); return; } if (!offline) { offline = true; quiet(); } }
 }
 setInterval(poll, 5000);
 document.addEventListener('visibilitychange', poll);
@@ -201,11 +201,11 @@ ${p.crown ? `<g transform="translate(${82},${Math.max(24, top - 44)})"><path d="
 const face = (p) => p.photo_rev && photos[p.id]?.src ? `<img src="${esc(photos[p.id].src)}" alt="">` : esc([...p.name][0]?.toUpperCase());
 const tag = (p) => `<span class="tag" aria-hidden="true">${face(p)}</span>`;
 const nav = (t) => `<nav class="bar"><div><button class="tab" data-a="tab" data-x="nights" ${t === 0 ? 'aria-current="page"' : ''}>Abende</button><button class="tab" data-a="tab" data-x="players" ${t === 1 ? 'aria-current="page"' : ''}>Spieler</button><button class="chip" data-a="chip" aria-label="${live() ? 'Zum laufenden Abend' : 'Neuen Abend starten'}">${CHIP(live() ? PLAY : PLUS)}</button></div></nav>`;
-const foot = () => test ? `<p class="test">Testmodus: Alles bleibt nur auf diesem Gerät.<br><button data-a="empty">${sure === 'empty' ? 'Wirklich alles leeren?' : 'Beispiele leeren'}</button>${CONFIG.ONLY_TEST ? '' : ' &nbsp; <button data-a="logout">Gruppencode eingeben</button>'}</p>` : offline ? '<p class="test">Keine Verbindung. Du siehst den letzten bekannten Stand.</p>' : '';
+const foot = () => test ? `<p class="test">Testmodus: Alles bleibt nur auf diesem Gerät.<br><button data-a="empty">${sure === 'empty' ? 'Wirklich alles leeren?' : 'Beispiele leeren'}</button></p>` : (offline ? '<p class="test">Keine Verbindung. Du siehst den letzten bekannten Stand.</p>' : '') + (view.name === 'players' ? `<p class="test">Gruppe: ${esc(db.group)}<br><button data-a="logout">${sure === 'logout' ? 'Wirklich abmelden? Nochmal tippen' : 'Gruppe wechseln'}</button></p>` : '');
 const onTable = (n) => seats(n).reduce((a, e) => a + buy(e) - (e.cash ?? 0), 0);
 
 const VIEWS = {
-  code: () => `<main style="display:flex;flex-direction:column;justify-content:center;gap:16px"><div style="width:68px">${CHIP('<text x="34" y="44" text-anchor="middle" font-size="28" fill="#f1eadb">♠\uFE0E</text>')}</div><h1>Pokerrunde</h1><label for="code">Gruppencode</label><input class="in" id="code" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(view.typed || '')}"><button class="big" data-a="login">Mitspielen</button><button class="link dim" data-a="test">Ohne Code ausprobieren</button></main>`,
+  code: () => `<main style="display:flex;flex-direction:column;justify-content:center;gap:16px"><div style="width:68px">${CHIP('<text x="34" y="44" text-anchor="middle" font-size="28" fill="#f1eadb">♠\uFE0E</text>')}</div><h1>Pokerrunde</h1><label for="code">Gruppencode</label><input class="in" id="code" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(view.typed || '')}"><button class="big" data-a="login">Mitspielen</button><p class="s dim" style="margin:0">Den Code bekommst du von jemandem aus deiner Runde.</p></main>`,
 
   nights() {
     const l = live(), d = done(), f = d[0];
@@ -325,9 +325,9 @@ const A = {
   },
   async nophoto() { if (await save('set_photo', { player: sheet.id, photo: null, ratio: null, cut: false })) drawSheet(); },
   async delperson() { if (sure !== 'delperson') { sure = 'delperson'; return drawSheet(); } if (await save('delete_player', { player: sheet.id })) { sheet = null; drawSheet(); go('players'); } },
-  test() { test = true; store.set('mode', 'test'); loadTest(); ready = true; go('nights', {}, true); },
   empty() { if (sure !== 'empty') { sure = 'empty'; return draw(); } db = { rev: 0, players: [], nights: [], entries: [] }; photos = {}; sure = null; store.set('test', { db, photos }); draw(); },
-  logout() { test = false; ready = false; code = null; store.del('mode'); store.del('code'); db = { rev: 0, players: [], nights: [], entries: [] }; photos = {}; view = { name: 'nights' }; draw(); },
+  logout() { if (sure !== 'logout') { sure = 'logout'; return draw(); } A.leave(); },
+  leave() { sure = null; ready = false; code = null; ['mode', 'code', 'cache', 'photos'].forEach(store.del); if (location.hash) history.replaceState(null, '', location.pathname); db = { rev: 0, players: [], nights: [], entries: [] }; photos = {}; view = { name: 'nights' }; draw(); },
   async login() {
     const v = $('#code').value.trim(); if (!v) return; view.typed = v; code = v; const b = $('[data-a=login]'); b.disabled = true; b.textContent = 'Einen Moment …';
     try { take(await rpc('load')); store.set('code', v); ready = true; view = { name: 'nights' }; draw(); } catch (e) { code = null; draw(); toast(e.message === 'netz' ? 'Keine Verbindung zur Datenbank.' : ERR[e.message]); }
@@ -375,7 +375,7 @@ function loadTest() {
 
 /* ===== Start ===== */
 const link = CONFIG.ONLY_TEST ? null : new URLSearchParams(location.hash.slice(1)).get('code');
-if (CONFIG.ONLY_TEST || (!link && store.get('mode') === 'test')) { test = ready = true; loadTest(); }
+if (CONFIG.ONLY_TEST) { test = ready = true; loadTest(); }
 else { code = link || store.get('code'); if (code) { view.typed = code; const c = store.get('cache'); photos = store.get('photos') || {}; if (c && code === store.get('code')) { db = c; ready = true; } } }
 history.replaceState({ name: 'nights' }, ''); draw();
 if (code) { if (ready) poll(); else A.login(); }
