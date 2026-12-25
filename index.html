@@ -160,8 +160,10 @@ async function getPhotos() {
   }
 }
 /* Speichern. Liefert true, wenn es geklappt hat */
-async function save(op, p) {
-  if (busy) return false;
+let line = Promise.resolve();
+/* Eins nach dem anderen, damit kein Tipp verloren geht */
+function save(op, p) { const r = line.then(() => send(op, p)); line = r.catch(() => {}); return r; }
+async function send(op, p) {
   hush();
   if (test) { local(op, p); return true; }
   busy = true;
@@ -333,12 +335,20 @@ const A = {
     try { take(await rpc('load')); store.set('code', v); ready = true; view = { name: 'nights' }; draw(); } catch (e) { code = null; draw(); toast(e.message === 'netz' ? 'Keine Verbindung zur Datenbank.' : ERR[e.message]); }
   }
 };
-document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.x, +b.dataset.d, ev); });
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-a]'); if (b) run(b.dataset.a, b, ev); });
+/* Doppeltes Tippen zählt nur einmal, außer beim Nachkaufen */
+const running = new Set();
+async function run(a, b, ev) {
+  if (running.has(a)) return;
+  const r = A[a](b?.dataset.x, +b?.dataset.d, ev); if (!r?.then || a === 'rebuy') return;
+  running.add(a); if (b) b.disabled = true;
+  try { await r; } finally { running.delete(a); if (b) b.disabled = false; }
+}
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && sheet) A.close();
   if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
   const t = ev.target, a = { code: 'login', newname: view.name === 'start' ? 'addhere' : 'joinnew', pname: 'saveperson' }[t.id] || (/^e(buy|cash)$/.test(t.dataset.i) ? 'saveseat' : null);
-  if (a) A[a](); else t.blur();
+  if (a) run(a); else t.blur();
 });
 document.addEventListener('focusin', (ev) => { if (ev.target.matches('.amt')) ev.target.select(); });
 document.addEventListener('input', (ev) => { const i = ev.target.dataset.i; if (i === 'ebuy') open.buy = ev.target.value; if (i === 'ecash') open.cash = ev.target.value; if (/^e(buy|cash)$/.test(i)) $('#prev').textContent = preview(); });
