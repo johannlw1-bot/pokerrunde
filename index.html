@@ -156,7 +156,7 @@ async function rpc(op, p = {}) {
   if (!r.ok) throw Error(ERR[j.message] ? j.message : r.status === 404 ? 'setup' : 'netz');
   return j;
 }
-function take(j) { if (!j.same && (j.rev >= db.rev)) { db = { rev: j.rev, group: j.group, players: j.players, nights: j.nights, entries: j.entries }; store.set('cache', db); getPhotos(); return true; } }
+function take(j) { if (!j.same && (j.rev >= db.rev)) { db = { rev: j.rev, group: j.group, players: j.players, nights: j.nights, entries: j.entries }; store.set('cache', db); follow(); getPhotos(); return true; } }
 const loading = new Set();
 async function getPhotos() {
   for (const p of db.players) if (p.photo_rev && photos[p.id]?.rev !== p.photo_rev && !loading.has(p.id)) {
@@ -180,7 +180,8 @@ async function poll() {
   try { const j = await rpc('load', { rev: db.rev }); const was = offline; offline = false; if (!busy && take(j) || was) quiet(); }
   catch (e) { if (e.message === 'falscher_code') { A.leave(); toast('Der Gruppencode wurde geändert.'); return; } if (!offline) { offline = true; quiet(); } }
 }
-setInterval(poll, 5000);
+/* Während eines Abends alle 2 Sekunden, sonst alle 4 */
+(function tick() { setTimeout(async () => { await poll(); tick(); }, live() ? 2000 : 4000); })();
 document.addEventListener('visibilitychange', poll);
 addEventListener('online', poll);
 
@@ -292,6 +293,12 @@ function draw() {
   document.documentElement.classList.toggle('hasbar', !!$('.bar'));
   const f = $('#newname'); if (f) f.value = typed;
 }
+/* Kauft jemand auf einem anderen Handy nach, während hier getippt wird: Betrag mitziehen */
+function follow() {
+  const e = open && seat(open.id); if (!e || open.touched) return;
+  open.buy = plain(buy(e)); const f = $('[data-i=ebuy]'); if (f) { f.value = open.buy; $('#prev').textContent = preview(); }
+}
+const fresh = async () => { await line; await poll(); };
 /* Neu zeichnen, ohne jemanden beim Tippen zu stören */
 function quiet() { const a = document.activeElement; if (a && a.tagName === 'INPUT' || sheet || !ready) { quiet.wait = true; return; } quiet.wait = false; draw(); }
 document.addEventListener('focusout', () => setTimeout(() => quiet.wait && quiet(), 200));
@@ -325,14 +332,14 @@ const A = {
   out(x) { openSeat(x); draw(); $('#ecash').focus(); },
   seat(x) { if (open?.id === x) open = null; else openSeat(x); draw(); },
   async saveseat() {
-    const e = open && seat(open.id); if (!e) return draw();
+    await fresh(); const e = open && seat(open.id); if (!e) return draw();
     const b = parse(open.buy), c = open.cash.trim() === '' ? null : parse(open.cash), n = db.nights.find((y) => y.id === view.id);
     if (b == null || (c == null && open.cash.trim() !== '')) return toast('Bitte einen Betrag wie 27,50 eingeben.');
     if (c == null && (n.done || e.cash != null)) return toast('Bitte eintragen, wie viel am Ende übrig war.');
     const start = b === buy(e) ? e.start : Math.min(e.start, b), extra = b - start;
     if (await save('edit', { night: view.id, player: open.id, start, extra, cash: c })) { open = null; draw(); }
   },
-  async again(x) { const e = seat(x); if (await save('edit', { night: view.id, player: x, start: e.start, extra: e.extra, cash: null })) { open = null; draw(); } },
+  async again(x) { await fresh(); const e = seat(x); if (!e) return draw(); if (await save('edit', { night: view.id, player: x, start: e.start, extra: e.extra, cash: null })) { open = null; draw(); } },
   async kick(x) { if (seats(view.id).length < 3) return toast('Mindestens zwei Leute müssen am Tisch bleiben.'); if (sure !== 'kick') { sure = 'kick'; return draw(); } if (await save('leave', { night: view.id, player: x })) { open = null; sure = null; draw(); } },
   late() { late = true; draw(); },
   async join(x) { const n = db.nights.find((y) => y.id === view.id); if (await save('join', { night: n.id, player: x, start: n.base })) { late = false; if (n.done) { await save('edit', { night: n.id, player: x, start: n.base, extra: 0, cash: 0 }); openSeat(x); } draw(); } },
@@ -370,7 +377,7 @@ document.addEventListener('keydown', (ev) => {
   if (a) run(a); else t.blur();
 });
 document.addEventListener('focusin', (ev) => { if (ev.target.matches('.amt')) ev.target.select(); });
-document.addEventListener('input', (ev) => { const i = ev.target.dataset.i, id = ev.target.id; if (id === 'newname') typed = ev.target.value; if (id === 'pname') sheet.name = ev.target.value; if (i === 'ebuy') open.buy = ev.target.value; if (i === 'ecash') open.cash = ev.target.value; if (/^e(buy|cash)$/.test(i)) $('#prev').textContent = preview(); });
+document.addEventListener('input', (ev) => { const i = ev.target.dataset.i, id = ev.target.id; if (id === 'newname') typed = ev.target.value; if (id === 'pname') sheet.name = ev.target.value; if (i === 'ebuy') { open.buy = ev.target.value; open.touched = true; } if (i === 'ecash') open.cash = ev.target.value; if (/^e(buy|cash)$/.test(i)) $('#prev').textContent = preview(); });
 document.addEventListener('change', async (ev) => {
   const t = ev.target, i = t.dataset.i;
   if ((i === 'day' || i === 'nday') && t.value > today()) { toast('Das Datum liegt in der Zukunft.'); return draw(); }
