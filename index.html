@@ -44,10 +44,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 .chip{flex:none;margin-left:6px;width:68px;height:68px;border-radius:50%;transition:transform .15s}.chip:active{transform:scale(.93)}
 .night{width:100%;min-height:86px;padding:12px 0;border-bottom:1px solid var(--line);gap:14px}
 .date{width:42px;text-align:center;flex:none}.date b{display:block;font:700 26px/1 var(--num)}
-.minis{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
-.mini{width:24px;height:31px;border-radius:4px;background:var(--ivory);color:var(--ink);font:700 15px/31px var(--num);text-align:center;overflow:hidden}
-.mini.w{background:#d3a84c}
-.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+.minis{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.minis .court{width:33px}
 .mc{width:54px;flex:none}.off .mc{opacity:.45}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 13px;margin-top:24px}
 .grid button{display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -69,7 +66,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 .sheet>div{width:100%;max-width:480px;max-height:92dvh;overflow:auto;overscroll-behavior:none;background:var(--card);border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));display:grid;gap:14px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .deal{animation:deal .5s cubic-bezier(.2,.8,.3,1)}@keyframes deal{from{transform:translateY(-60px) rotate(-14deg);opacity:0}}
-@media(max-width:374px){.pill{padding:0 9px;font-size:13px}h1{font-size:28px}.tab{font-size:16px}.tab svg{display:none}.mc{width:40px}.seat .amt{width:50px;font-size:17px}.seat .step{width:36px}.seat .who{font-size:16px}.grid button>span{font-size:14px!important}}
+@media(max-width:374px){.felt .n{font-size:21px!important}.pill{padding:0 9px;font-size:13px}h1{font-size:28px}.tab{font-size:16px}.tab svg{display:none}.mc{width:40px}.seat .amt{width:50px;font-size:17px}.seat .step{width:36px}.seat .who{font-size:16px}.grid button>span{font-size:14px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -83,7 +80,7 @@ h1{margin:0;font:700 32px/1.1 var(--num)}h2{margin:24px 0 4px;font-size:16px;fon
 const CONFIG = {
   URL: 'https://efdfmbhpxieahvqzlqvt.supabase.co',
   KEY: 'sb_publishable_zQZdvEIrrgnwIcqJkVm0zw_5qAYnsrh',
-  EDIT_PEOPLE: false,  // true = Knopf „Foto und Name“ in der Spieleransicht einblenden
+  EDIT_PEOPLE: true,  // true = Knopf „Foto und Name“ in der Spieleransicht einblenden
   ONLY_TEST: false   // true = nur Testmodus, ohne Datenbank
 };
 const COLORS = ['#b23a32', '#2f7a5a', '#3d5f92', '#7d4a6c', '#4a4f4b', '#a06d2c', '#2f7180', '#8a4f3a'];
@@ -192,8 +189,18 @@ addEventListener('popstate', (e) => { sheet = null; go(e.state?.name || 'nights'
 
 const CHIP = (inner) => `<svg viewBox="0 0 68 68" width="68" height="68" aria-hidden="true"><circle cx="34" cy="34" r="34" fill="#b23a32"/><circle cx="34" cy="34" r="29.5" fill="none" stroke="#f1eadb" stroke-width="9" stroke-dasharray="11.6 19.29" stroke-dashoffset="5.8"/><circle cx="34" cy="34" r="22" fill="#b23a32" stroke="#f1eadb" stroke-width="1.5"/>${inner}</svg>`;
 const PLUS = '<path d="M34 25v18M25 34h18" stroke="#f1eadb" stroke-width="3.5" stroke-linecap="round"/>', PLAY = '<path d="M29 25l14 9-14 9z" fill="#f1eadb"/>';
+/* Jedes Foto nur einmal im Speicher, egal wie oft die Karte zu sehen ist */
+const pics = {};
+function pic(id) {
+  const x = photos[id]; if (!x?.src) return; const c = pics[id]; if (c && c.src === x.src) return c.url;
+  try {
+    const [h, d] = x.src.split(','), b = atob(d), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    if (c) setTimeout(() => URL.revokeObjectURL(c.url), 5000);
+    pics[id] = { src: x.src, url: URL.createObjectURL(new Blob([u], { type: h.slice(5).split(';')[0] })) }; return pics[id].url;
+  } catch { return x.src; }
+}
 function court(p, { gold, cls = '' } = {}) {
-  const c = COLORS[p.color % COLORS.length], red = '♥♦'.includes(p.suit) && p.suit, ph = p.photo_rev && photos[p.id]?.src, id = 'h' + p.id;
+  const c = COLORS[p.color % COLORS.length], red = '♥♦'.includes(p.suit) && p.suit, ph = p.photo_rev && pic(p.id), id = 'h' + p.id;
   let top = 96, w = 108, h = 142, x = 86, head;
   if (ph && p.cut) { const k = p.ratio || .75; h = Math.min(200, 150 / k); w = h * k; x = 140 - w / 2; top = 268 - h; }
   if (ph) head = p.cut ? `<image href="${esc(ph)}" x="${x}" y="${top}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`
@@ -205,7 +212,6 @@ function court(p, { gold, cls = '' } = {}) {
 <path d="M118 262l22 22 22-22v106h-44z" fill="#1d4a39"/><path d="M140 334l9 12-9 12-9-12z" fill="#d3a84c"/><path d="M106 254l12-14 22 26 22-26 12 14-34 38z" fill="#f8f3e7" stroke="#20241f" stroke-width="1.5"/><circle cx="140" cy="306" r="17" fill="#20241f"/><circle cx="140" cy="306" r="14" fill="none" stroke="#f1eadb" stroke-width="5" stroke-dasharray="5.5 9.16"/><circle cx="140" cy="306" r="10" fill="#20241f" stroke="#f1eadb"/><rect x="46" y="22" width="188" height="346" rx="4" fill="none" stroke="#20241f" stroke-width="1.5"/>
 ${p.crown ? `<g transform="translate(${82},${Math.max(24, top - (ph && p.cut && Math.abs(p.ratio - .75) < .001 ? 26 : 44))})"><path d="M10 54 4 16l26 18L58 4l28 30 26-18-6 38c-30-8-66-8-96 0z" fill="#d3a84c" stroke="#20241f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="58" cy="36" r="5" fill="#b23a32"/><circle cx="32" cy="40" r="4" fill="#1d4a39"/><circle cx="84" cy="40" r="4" fill="#1d4a39"/></g>` : ''}${corner}<g transform="rotate(180 140 195)">${corner}</g></svg>`;
 }
-const face = (p) => p.photo_rev && photos[p.id]?.src ? `<img src="${esc(photos[p.id].src)}" alt="">` : esc([...p.name][0]?.toUpperCase());
 const nav = (t) => `<nav class="bar"><div><button class="tab" data-a="tab" data-x="nights" ${t === 0 ? 'aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="16" height="14" rx="3"/><path d="M2 9h16M6.5 1.5V5M13.5 1.5V5"/></svg>Abende</button><button class="tab" data-a="tab" data-x="players" ${t === 1 ? 'aria-current="page"' : ''}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="1" width="13" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 5.5c1.6 2 3.6 2.9 3.6 4.8 0 1.6-1.9 2-2.9 1 0 1 .4 1.500 .9 2H8.400c.5-.5.9-1 .9-2-1 1-2.900.6-2.900-1C6.400 8.400 8.400 7.500 10 5.500z" fill="currentColor"/></svg>Spieler</button><button class="chip" data-a="chip" aria-label="${live() ? 'Zum laufenden Abend' : 'Neuen Abend starten'}">${CHIP(live() ? PLAY : PLUS)}</button></div></nav>`;
 const foot = () => test ? `<p class="test">Testmodus: Alles bleibt nur auf diesem Gerät.<br><button data-a="empty">${sure === 'empty' ? 'Wirklich alles leeren?' : 'Beispiele leeren'}</button></p>` : (offline ? '<p class="test">Keine Verbindung. Du siehst den letzten bekannten Stand.</p>' : '');
 const onTable = (n) => seats(n).reduce((a, e) => a + buy(e) - (e.cash ?? 0), 0);
@@ -214,6 +220,7 @@ const VIEWS = {
   code: () => `<main style="display:flex;flex-direction:column;justify-content:center;gap:16px"><div style="width:68px">${CHIP('<text x="34" y="44" text-anchor="middle" font-size="28" fill="#f1eadb">♠\uFE0E</text>')}</div><h1>Pokerrunde</h1><label for="code">Gruppencode</label><input class="in" id="code" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(view.typed || '')}"><button class="big" data-a="login">Mitspielen</button><p class="s dim" style="margin:0">Den Code bekommst du von jemandem aus deiner Runde.</p></main>`,
 
   nights() {
+    const cards = Object.fromEntries(ranking().map((p) => [p.id, p]));
     const l = live(), d = done(), f = d[0];
     let h = `<main><h1>${d.length ? d.length + (d.length === 1 ? ' Pokerabend' : ' Pokerabende') : 'Pokerrunde'}</h1>`;
     if (l) h += `<button class="felt row wide" data-a="chip" style="margin-top:18px;justify-content:space-between"><span><span class="s" style="color:var(--feltdim)">Abend läuft</span><br><span class="n" style="font-size:27px">${eur(Math.max(0, onTable(l.id)))} am Tisch</span></span><span class="pill" style="background:var(--felt2);line-height:44px">Öffnen</span></button>`;
@@ -223,7 +230,7 @@ const VIEWS = {
     } else if (!l) h += `<p class="dim" style="max-width:30ch">Noch kein Abend gespielt. Tippt unten auf den Chip und legt los.</p>`;
     if (d.length > 1) h += d.slice(1).map((n, i) => {
       const w = winners(n.id), ids = w.map((e) => e.player), y = n.day.slice(0, 4), prev = d[i].day.slice(0, 4);
-      return (y !== prev ? `<h2>${y}</h2>` : i ? '' : '<h2>Davor</h2>') + `<button class="night row" data-a="night" data-x="${n.id}"><span class="date"><b>${+n.day.slice(8)}</b><span class="dim" style="font-size:13px">${MONTHS[+n.day.slice(5, 7) - 1]}</span></span><span class="grow"><span style="font-weight:600">${esc(wonText(n.id))}</span><span class="minis" role="img" aria-label="Dabei: ${esc(seats(n.id).map((e) => P(e.player).name).join(', '))}">${seats(n.id).map((e) => `<span class="mini ${ids.includes(e.player) ? 'w' : ''}">${face(P(e.player))}</span>`).join('')}</span></span><span class="n" style="font-size:20px">${w[0] ? signed(net(w[0])) : ''}</span></button>`;
+      return (y !== prev ? `<h2>${y}</h2>` : i ? '' : '<h2>Davor</h2>') + `<button class="night row" data-a="night" data-x="${n.id}"><span class="date"><b>${+n.day.slice(8)}</b><span class="dim" style="font-size:13px">${MONTHS[+n.day.slice(5, 7) - 1]}</span></span><span class="grow"><span style="font-weight:600">${esc(wonText(n.id))}</span><span class="minis" role="img" aria-label="Dabei: ${esc(seats(n.id).map((e) => P(e.player).name).join(', '))}">${seats(n.id).map((e) => `${court(cards[e.player], { gold: ids.includes(e.player) })}`).join('')}</span></span><span class="n" style="font-size:20px">${w[0] ? signed(net(w[0])) : ''}</span></button>`;
     }).join('');
     return h + foot() + '</main>' + nav(0);
   },
@@ -399,6 +406,8 @@ async function shrink(file) {
   if (cut && Math.abs(w / h - .75) < .001) { /* schon passend auf den Kragen ausgerichtet */ }
   else if (cut) { sx = x0; sy = y0; sw = x1 - x0 + 1; sh = y1 - y0 + 1; }
   else { sw = Math.min(w, h * 108 / 142); sh = sw * 142 / 108; sx = (w - sw) / 2; sy = (h - sh) * .3; }
+  // fertig vorbereitete Köpfe unverändert übernehmen, dann bleiben sie klein und scharf
+  if (cut && Math.abs(w / h - .75) < .001 && file.type === 'image/png' && file.size < 5e5 && k === 1) return { photo: await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(file); }), ratio: .75, cut };
   const q = Math.min(1, 640 / Math.max(sw, sh)), o = Object.assign(document.createElement('canvas'), { width: Math.round(sw * q), height: Math.round(sh * q) }); o.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, o.width, o.height);
   return { photo: cut ? o.toDataURL('image/png') : o.toDataURL('image/jpeg', .86), ratio: +(sw / sh).toFixed(3), cut };
 }
